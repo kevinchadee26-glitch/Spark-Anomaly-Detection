@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Real-Time Anomaly Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<header class="header">
+    <img src="{{ url_for('static', filename='logo.png') }}" class="logo">
+    <h1>Real-Time Anomaly Detection Dashboard</h1>
+</header>
+
+<section class="controls">
+    <button onclick="startStream()">▶ Start Streaming</button>
+    <button onclick="stopStream()">⏹ Stop Streaming</button>
+</section>
+
+<section class="metrics">
+    <div class="card">Latency (ms)<br><span id="latency">--</span></div>
+    <div class="card">Throughput (logs/s)<br><span id="throughput">--</span></div>
+    <div class="card">Accuracy (%)<br><span id="accuracy">--</span></div>
+</section>
+
+<section class="chart-container">
+    <canvas id="windowChart"></canvas>
+</section>
+
+<section class="logs">
+    <h3>Recent Logs</h3>
+    <table>
+        <thead>
+            <tr><th>Time</th><th>Message</th><th>Status</th></tr>
+        </thead>
+        <tbody id="logTable"></tbody>
+    </table>
+</section>
+
+<script>
+let slidingData = [];
+let tumblingData = [];
+let labels = [];
+
+const ctx = document.getElementById('windowChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [
+            {
+                label: 'Sliding Window',
+                borderColor: '#007bff',
+                data: [],
+                fill: false
+            },
+            {
+                label: 'Tumbling Window',
+                borderColor: '#28a745',
+                data: [],
+                fill: false
+            }
+        ]
+    }
+});
+
+function updateDashboard() {
+    fetch('/metrics')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("latency").innerText = data.latency;
+            document.getElementById("throughput").innerText = data.throughput;
+            document.getElementById("accuracy").innerText = data.accuracy;
+
+            if (labels.length > 10) {
+                labels.shift();
+                chart.data.datasets[0].data.shift();
+                chart.data.datasets[1].data.shift();
+            }
+
+            labels.push(data.timestamp);
+            chart.data.datasets[0].data.push(data.sliding);
+            chart.data.datasets[1].data.push(data.tumbling);
+            chart.update();
+
+            const row = `<tr>
+                <td>${data.timestamp}</td>
+                <td>${data.message}</td>
+                <td style="color:${data.anomaly ? 'red':'green'}">
+                    ${data.anomaly ? 'Anomaly' : 'Normal'}
+                </td>
+            </tr>`;
+            document.getElementById("logTable").innerHTML =
+                row + document.getElementById("logTable").innerHTML;
+        });
+}
+
+setInterval(updateDashboard, 2000);
+
+function startStream() { alert("Streaming started"); }
+function stopStream() { alert("Streaming stopped"); }
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Real-Time Anomaly Detection Dashboard</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+
+  <body>
+    <header class="header">
+      <h1>Real-Time Anomaly Detection Dashboard</h1>
+      <p>
+        <a href="/" style="color: #4da6ff; font-size: 14px"
+          >&larr; Back to Main Menu</a
+        >
+      </p>
+    </header>
+
+    <div class="controls">
+      <button class="start" onclick="startStream()">▶ Start Monitoring</button>
+      <button class="stop" onclick="stopStream()">⏹ Pause Monitoring</button>
+    </div>
+
+    <div class="metrics">
+      <div class="card">
+        <h3>Latency (ms)</h3>
+        <span id="latency">--</span>
+      </div>
+      <div class="card">
+        <h3>Throughput (events/s)</h3>
+        <span id="throughput">--</span>
+      </div>
+      <div class="card">
+        <h3>Accuracy (%)</h3>
+        <span id="accuracy">--</span>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="windowChart"></canvas>
+    </div>
+
+    <div class="box">
+      <h3>Recent Live Logs</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Log Message</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="logTable"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      Big Data Analytics – PySpark Structured Streaming | MSc AI & ML
+    </footer>
+
+    <script>
+      // 1. Initialize Chart.js
+      const ctx = document.getElementById("windowChart").getContext("2d");
+      const labels = []; // Time axis
+
+      const chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "Sliding Window (Trend)",
+              borderColor: "#007bff", // Blue
+              backgroundColor: "rgba(0, 123, 255, 0.1)",
+              data: [],
+              fill: true,
+              tension: 0.4,
+            },
+            {
+              label: "Tumbling Window (Batch)",
+              borderColor: "#28a745", // Green
+              borderDash: [5, 5],
+              data: [],
+              fill: false,
+              tension: 0.1,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          animation: { duration: 0 }, // Disable animation for smoother real-time updates
+          scales: {
+            x: { title: { display: true, text: "Time" } },
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Event Count" },
+            },
+          },
+        },
+      });
+
+      // 2. Dashboard Update Logic
+      let polling = true;
+
+      async function updateDashboard() {
+        if (!polling) return;
+
+        try {
+          const response = await fetch("/metrics");
+
+          // If the file is not ready yet, skip this cycle
+          if (!response.ok) return;
+
+          const data = await response.json();
+
+          // A. Update KPI Cards
+          document.getElementById("latency").innerText = data.latency;
+          document.getElementById("throughput").innerText = data.throughput;
+          document.getElementById("accuracy").innerText = data.accuracy + "%";
+
+          // B. Visual Anomaly Alert (Red Background)
+          if (data.status === "ANOMALY") {
+            document.body.classList.add("anomaly");
+            document.body.classList.remove("normal");
+          } else {
+            document.body.classList.add("normal");
+            document.body.classList.remove("anomaly");
+          }
+
+          // C. Update Chart (Scrolling Effect)
+          // Keep only the last 20 data points
+          if (labels.length > 20) {
+            labels.shift();
+            chart.data.datasets[0].data.shift();
+            chart.data.datasets[1].data.shift();
+          }
+
+          labels.push(data.timestamp);
+          chart.data.datasets[0].data.push(data.sliding); // Single value
+          chart.data.datasets[1].data.push(data.tumbling); // Single value
+          chart.update();
+
+          // D. Update Log Table (Prepend new row)
+          const tableBody = document.getElementById("logTable");
+          const row = document.createElement("tr");
+
+          // Color the status cell based on anomaly
+          const statusColor = data.anomaly ? "red" : "green";
+          const statusText = data.anomaly ? "⚠ ANOMALY" : "✔ Normal";
+
+          row.innerHTML = `
+                    <td>${data.timestamp}</td>
+                    <td>${data.message}</td>
+                    <td style="color: ${statusColor}; font-weight: bold;">${statusText}</td>
+                `;
+
+          // Add to top, remove old rows if too many
+          tableBody.insertBefore(row, tableBody.firstChild);
+          if (tableBody.children.length > 5) {
+            tableBody.removeChild(tableBody.lastChild);
+          }
+        } catch (error) {
+          console.error("Error fetching metrics:", error);
+        }
+      }
+
+      // 3. Start Loop (Every 2 seconds)
+      setInterval(updateDashboard, 2000);
+
+      // 4. Button Handlers
+      function startStream() {
+        polling = true;
+        console.log("Stream Resumed");
+      }
+
+      function stopStream() {
+        polling = false;
+        console.log("Stream Paused");
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dataset Upload & Batch Analysis</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <header class="header">
+      <h1>Batch Dataset Processing (PySpark)</h1>
+      <p>
+        <a href="/" style="color: #4da6ff; font-size: 14px"
+          >&larr; Back to Main Menu</a
+        >
+      </p>
+    </header>
+
+    <div class="box">
+      <h3>Step 1: Upload Log File</h3>
+      <p>
+        Upload a CSV file to begin the ETL (Extract, Transform, Load) process.
+      </p>
+
+      <form method="POST" enctype="multipart/form-data">
+        <input type="file" name="dataset" required accept=".csv" />
+        <br /><br />
+        <button type="submit">Upload & Clean Data</button>
+      </form>
+    </div>
+
+    {% if results %}
+    <div class="box">
+      <h2>✅ Data Cleaning Complete</h2>
+
+      <table style="width: 50%; margin-bottom: 20px">
+        <tr>
+          <th>Metric</th>
+          <th>Value</th>
+        </tr>
+        <tr>
+          <td>Rows (Raw)</td>
+          <td>{{ results.rows_before }}</td>
+        </tr>
+        <tr>
+          <td>Rows (After Cleaning)</td>
+          <td>{{ results.rows_after }}</td>
+        </tr>
+        <tr>
+          <td>Columns Detected</td>
+          <td>{{ results.columns }}</td>
+        </tr>
+      </table>
+
+      <div
+        style="
+          background-color: #e3f2fd;
+          padding: 20px;
+          border-radius: 8px;
+          border-left: 5px solid #007bff;
+          margin: 20px 0;
+        "
+      >
+        <h3 style="margin-top: 0">Step 2: AI Analysis Phase</h3>
+        <p>
+          The data has been cleaned and cached. Ready to detect anomalies using
+          K-Means Clustering?
+        </p>
+
+        <form action="/train_model" method="POST">
+          <button type="submit" style="background-color: #6610f2">
+            🤖 Run Anomaly Detection Model
+          </button>
+        </form>
+      </div>
+
+      <h3>Data Preview (Top 5 Rows)</h3>
+      <div style="overflow-x: auto">{{ results.preview | safe }}</div>
+
+      <h3>Statistical Summary</h3>
+      <div style="overflow-x: auto">{{ results.summary | safe }}</div>
+    </div>
+    {% endif %}
+
+    <footer>Big Data Analytics – Batch Processing Layer | MSc AI & ML</footer>
+  </body>
+</html>

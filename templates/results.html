@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Clustering Analysis Results</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="header">
+        <h1>Anomaly Detection Results</h1>
+        <p>Algorithm: K-Means Clustering (PySpark MLlib)</p>
+    </header>
+
+    <div class="box">
+        <h2>1. Cluster Visualization</h2>
+        <p>
+            The scatter plot below visualizes the relationship between features.
+            <b>Anomalies</b> typically appear as small clusters far away from the main group.
+        </p>
+        
+        {% if plot_url %}
+        <div style="text-align: center;">
+            <img src="{{ url_for('static', filename=plot_url) }}?t={{ range(1, 10000) | random }}" 
+                 style="max-width: 100%; border: 1px solid #ddd; padding: 5px; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+        </div>
+        {% else %}
+        <p><i>Not enough numeric columns to generate a 2D scatter plot.</i></p>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>2. Cluster Distribution</h2>
+        <p>
+            Count of log entries in each cluster.
+            <br>
+            <small><i>Tip: Small clusters often indicate outliers.</i></small>
+        </p>
+        
+        <div style="overflow-x: auto;">
+            {{ counts | safe }}
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>3. Cluster Profiles (Centroids)</h2>
+        <p>These values represent the "Average Behavior" for each group.</p>
+        
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Cluster ID</th>
+                    <th>Behavior Profile (Features)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in centers %}
+                <tr>
+                    <td style="font-weight: bold; font-size: 1.2em; color: #007bff;">
+                        Cluster {{ c.cluster_id }}
+                    </td>
+                    <td>
+                        <ul style="list-style-type: none; padding: 0; text-align: left;">
+                        {% for key, val in c.profile.items() %}
+                            <li style="margin-bottom: 4px;">
+                                <strong>{{ key }}:</strong> {{ val }}
+                            </li>
+                        {% endfor %}
+                        </ul>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-bottom: 50px;">
+        <a href="/upload" class="btn" style="background-color: #6c757d; color: white;">&larr; Analyze Another Dataset</a>
+        <a href="/" class="btn" style="background-color: #007bff; color: white;">Return to Main Menu</a>
+    </div>
+
+    <footer>
+        Big Data Analytics – Machine Learning Results | MSc AI & ML
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+uploads/
+*.csv
+*.parquet
+metrics.json
+metrics.tmp
+static/cluster_plot.png
